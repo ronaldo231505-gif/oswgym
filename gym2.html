@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSWGYM • Tu Progreso</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    .tail-container { max-width: 448px; margin: 0 auto; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen pb-20">
+  <div class="tail-container min-h-screen flex flex-col">
+    <header class="bg-zinc-900 border-b border-zinc-800 px-6 py-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-emerald-600 rounded-2xl flex items-center justify-center text-3xl shadow-lg">🏋️</div>
+          <div>
+            <h1 class="text-3xl font-bold tracking-tighter">OSWGYM</h1>
+            <p class="text-xs text-emerald-400 -mt-1">Progreso real</p>
+          </div>
+        </div>
+        <button onclick="clearAllData()" class="text-red-400 hover:text-red-500">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-6 overflow-y-auto">
+      <!-- HOY -->
+      <div id="current-screen">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold">Entrenamiento de hoy</h2>
+          <span id="today-date" class="text-zinc-400 text-sm"></span>
+        </div>
+
+        <div class="bg-zinc-900 rounded-3xl p-6 mb-8">
+          <div class="mb-5">
+            <label class="block text-sm text-zinc-400 mb-1">Nombre del ejercicio</label>
+            <input list="exercise-list" id="name" type="text" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 focus:outline-none focus:border-emerald-500" placeholder="Press de banca">
+          </div>
+
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-sm font-medium">Series con pesos diferentes</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="variable-weights" onchange="toggleVariableMode()" class="sr-only peer">
+              <div class="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-600"></div>
+              <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition peer-checked:translate-x-5"></div>
+            </label>
+          </div>
+
+          <div id="simple-form" class="grid grid-cols-3 gap-4">
+            <div><label class="block text-xs text-zinc-400 mb-1">Series</label><input id="sets" type="number" min="1" value="4" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+            <div><label class="block text-xs text-zinc-400 mb-1">Reps</label><input id="reps" type="number" min="1" value="8" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+            <div><label class="block text-xs text-zinc-400 mb-1">Peso (kg)</label><input id="weight" type="number" min="0" step="0.5" value="80" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+          </div>
+
+          <div id="advanced-form" class="hidden">
+            <div class="flex justify-between items-center mb-3">
+              <span class="text-sm font-medium text-zinc-400">Grupos de series</span>
+              <button onclick="addTempGroup()" class="text-emerald-400 hover:text-emerald-500 text-sm flex items-center gap-1"><i class="fas fa-plus"></i> Añadir grupo</button>
+            </div>
+            <div id="temp-groups-list" class="space-y-3"></div>
+          </div>
+
+          <button onclick="addExercise()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-700 transition py-4 rounded-2xl font-semibold text-lg">Añadir ejercicio</button>
+        </div>
+
+        <h3 class="font-medium mb-3">Ejercicios en esta sesión <span id="current-count" class="bg-zinc-800 text-xs px-3 py-1 rounded-full"></span></h3>
+        <div id="current-list" class="space-y-4 mb-8"></div>
+
+        <div class="bg-zinc-900 rounded-3xl p-6 text-center mb-8">
+          <p class="text-zinc-400 text-sm">Volumen total estimado</p>
+          <p id="current-volume" class="text-4xl font-bold text-emerald-400">0 kg</p>
+        </div>
+
+        <button onclick="finishWorkout()" class="w-full bg-emerald-600 hover:bg-emerald-700 transition py-5 rounded-3xl font-bold text-xl">Finalizar Entrenamiento 💪</button>
+      </div>
+
+      <!-- HISTORIAL -->
+      <div id="history-screen" class="hidden">
+        <h2 class="text-2xl font-semibold mb-6">Historial</h2>
+        <div id="history-list" class="space-y-4"></div>
+      </div>
+
+      <!-- PROGRESO & NUTRICIÓN -->
+      <div id="progress-screen" class="hidden">
+        <h2 class="text-2xl font-semibold mb-6">Progreso & Nutrición</h2>
+        <!-- (El contenido de progreso se mantiene igual que antes) -->
+        <div class="bg-zinc-900 rounded-3xl p-6 mb-8">
+          <h3 class="font-medium mb-4">Tu perfil</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="col-span-2"><label class="block text-sm text-zinc-400 mb-1">Género</label>
+              <select id="gender" onchange="toggleHipField()" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3">
+                <option value="male">Hombre</option><option value="female">Mujer</option>
+              </select>
+            </div>
+            <div><label class="block text-sm text-zinc-400 mb-1">Edad</label><input id="age" type="number" value="30" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+            <div><label class="block text-sm text-zinc-400 mb-1">Altura (cm)</label><input id="height" type="number" value="175" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+            <div><label class="block text-sm text-zinc-400 mb-1">Peso (kg)</label><input id="weight-profile" type="number" step="0.1" value="80" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+            <div><label class="block text-sm text-zinc-400 mb-1">Cuello (cm)</label><input id="neck" type="number" step="0.1" value="40" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+            <div><label class="block text-sm text-zinc-400 mb-1">Cintura (cm)</label><input id="waist" type="number" step="0.1" value="85" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+            <div id="hip-container"><label class="block text-sm text-zinc-400 mb-1">Cadera (cm)</label><input id="hip" type="number" step="0.1" value="100" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3"></div>
+          </div>
+          <div class="mt-4">
+            <label class="block text-sm text-zinc-400 mb-1">Nivel de actividad</label>
+            <select id="activity" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3">
+              <option value="1.55">Moderado (3-5 días gym)</option>
+              <option value="1.375">Ligero</option>
+              <option value="1.725">Muy activo (6+ días)</option>
+            </select>
+          </div>
+          <button onclick="calculateAll()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-700 py-4 rounded-2xl font-semibold">Calcular todo</button>
+        </div>
+
+        <div id="results" class="space-y-6 hidden">
+          <!-- Composición, macros, comida y progresión (mismo código que antes) -->
+          <div class="bg-zinc-900 rounded-3xl p-6">
+            <h3 class="font-medium mb-4">Composición corporal</h3>
+            <div class="grid grid-cols-2 gap-6 text-center">
+              <div><p class="text-zinc-400 text-sm">% Grasa</p><p id="bf-result" class="text-4xl font-bold text-emerald-400">15%</p></div>
+              <div><p class="text-zinc-400 text-sm">Masa Magra</p><p id="lbm-result" class="text-4xl font-bold">68 kg</p></div>
+              <div><p class="text-zinc-400 text-sm">FFMI</p><p id="ffmi-result" class="text-4xl font-bold">22.5</p></div>
+            </div>
+          </div>
+
+          <div class="bg-zinc-900 rounded-3xl p-6">
+            <div class="flex gap-2 mb-4">
+              <button onclick="setGoal(0)" id="goal-0" class="flex-1 py-3 rounded-2xl font-medium bg-emerald-600">Superávit</button>
+              <button onclick="setGoal(1)" id="goal-1" class="flex-1 py-3 rounded-2xl font-medium">Mantenimiento</button>
+              <button onclick="setGoal(2)" id="goal-2" class="flex-1 py-3 rounded-2xl font-medium">Déficit</button>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div><p class="text-xs text-zinc-400">Calorías</p><p id="calories" class="font-bold text-3xl">2800</p></div>
+              <div><p class="text-xs text-emerald-400">Proteína</p><p id="protein" class="font-bold text-3xl">168g</p></div>
+              <div><p class="text-xs text-amber-400">Carbos</p><p id="carbs" class="font-bold text-3xl">300g</p></div>
+              <div><p class="text-xs text-orange-400">Grasas</p><p id="fats" class="font-bold text-3xl">80g</p></div>
+            </div>
+          </div>
+
+          <div class="bg-zinc-900 rounded-3xl p-6">
+            <h3 class="font-medium mb-3">Qué comer para maximizar músculo</h3>
+            <div id="food-recommendations" class="text-sm text-zinc-300"></div>
+          </div>
+
+          <div class="bg-zinc-900 rounded-3xl p-6">
+            <h3 class="font-medium mb-4">Sobrecarga progresiva</h3>
+            <div id="progress-advice" class="text-sm space-y-4"></div>
+            <div id="recent-exercises" class="mt-6"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-zinc-900 border-t border-zinc-800">
+      <div class="flex text-sm">
+        <button onclick="switchTab(0)" id="nav-0" class="flex-1 py-4 flex flex-col items-center text-emerald-400"><i class="fas fa-dumbbell text-2xl"></i><span class="mt-1 text-xs">Hoy</span></button>
+        <button onclick="switchTab(1)" id="nav-1" class="flex-1 py-4 flex flex-col items-center text-zinc-400"><i class="fas fa-history text-2xl"></i><span class="mt-1 text-xs">Historial</span></button>
+        <button onclick="switchTab(2)" id="nav-2" class="flex-1 py-4 flex flex-col items-center text-zinc-400"><i class="fas fa-chart-line text-2xl"></i><span class="mt-1 text-xs">Progreso</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Modal detalle de sesión -->
+  <div id="modal" class="hidden fixed inset-0 bg-black/80 flex items-end z-50">
+    <div class="bg-zinc-900 w-full max-w-md rounded-t-3xl overflow-hidden">
+      <div class="p-6 border-b border-zinc-800 flex justify-between items-center">
+        <div>
+          <h3 id="modal-date" class="font-semibold"></h3>
+          <p id="modal-volume-text" class="text-emerald-400"></p>
+        </div>
+        <button onclick="closeModal()" class="text-3xl">×</button>
+      </div>
+      <div id="modal-exercises" class="p-6 space-y-6 max-h-96 overflow-y-auto"></div>
+      <div class="p-6 border-t border-zinc-800">
+        <button onclick="deleteCurrentSession()" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-2xl font-semibold">Eliminar este entrenamiento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NUEVO: Modal de Confirmación Personalizado -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-[60]">
+    <div class="bg-zinc-900 rounded-3xl p-8 max-w-[320px] w-full mx-4 shadow-2xl">
+      <h3 id="confirm-title" class="text-xl font-semibold mb-2 text-center">¿Estás seguro?</h3>
+      <p id="confirm-message" class="text-zinc-400 text-center mb-8"></p>
+      <div class="flex gap-3">
+        <button onclick="cancelConfirm()" 
+                class="flex-1 py-4 bg-zinc-800 hover:bg-zinc-700 rounded-2xl font-medium transition">
+          Cancelar
+        </button>
+        <button onclick="confirmAction()" 
+                class="flex-1 py-4 bg-red-600 hover:bg-red-700 rounded-2xl font-medium transition">
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="exercise-list">
+    <option value="Press de Banca"><option value="Sentadillas"><option value="Peso Muerto">
+    <option value="Dominadas"><option value="Press Militar"><option value="Remo con Barra">
+    <option value="Curl de Bíceps"><option value="Tríceps en Polea"><option value="Zancadas">
+  </datalist>
+
+  <script>
+    let currentExercises = [];
+    let historySessions = [];
+    let tempGroups = [];
+    let currentModalSessionId = null;
+    let userProfile = { gender: "male", age: 30, height: 175, weight: 80, neck: 40, waist: 85, hip: 100, activity: 1.55 };
+    let currentGoal = 0;
+    let confirmCallback = null;   // ← Para el modal de confirmación
+
+    function loadData() { /* mismo código anterior */ 
+      currentExercises = JSON.parse(localStorage.getItem('currentExercises')) || [];
+      historySessions = JSON.parse(localStorage.getItem('historySessions')) || [];
+      const saved = localStorage.getItem('userProfile');
+      if (saved) userProfile = JSON.parse(saved);
+
+      currentExercises.forEach(ex => { if (!ex.groups) ex.groups = [{sets:4,reps:8,weight:80}]; });
+      historySessions.forEach(s => s.exercises.forEach(ex => { if (!ex.groups) ex.groups = [{sets:4,reps:8,weight:80}]; }));
+    }
+
+    function saveData() {
+      localStorage.setItem('currentExercises', JSON.stringify(currentExercises));
+      localStorage.setItem('historySessions', JSON.stringify(historySessions));
+      localStorage.setItem('userProfile', JSON.stringify(userProfile));
+    }
+
+    function calculateVolume(exercises) {
+      return exercises.reduce((t, ex) => t + ex.groups.reduce((st, g) => st + (g.sets * g.reps * g.weight), 0), 0);
+    }
+
+    function formatDate(d) {
+      return new Date(d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // === Modal de Confirmación ===
+    function showConfirm(message, callback) {
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = callback;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function confirmAction() {
+      if (confirmCallback) confirmCallback();
+      closeConfirm();
+    }
+
+    function cancelConfirm() {
+      closeConfirm();
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    // === Funciones de entrenamiento (actualizadas con confirm) ===
+    function removeExercise(i) {
+      showConfirm("¿Eliminar este ejercicio de la sesión actual?", () => {
+        currentExercises.splice(i, 1);
+        saveData();
+        renderCurrent();
+      });
+    }
+
+    function deleteCurrentSession() {
+      showConfirm("¿Eliminar este entrenamiento permanentemente?", () => {
+        historySessions = historySessions.filter(s => s.id !== currentModalSessionId);
+        saveData();
+        renderHistory();
+        closeModal();
+      });
+    }
+
+    function clearAllData() {
+      showConfirm("¿Borrar TODOS los datos de OSWGYM? Esta acción no se puede deshacer.", () => {
+        localStorage.clear();
+        location.reload();
+      });
+    }
+
+    // Resto de funciones (addExercise, renderCurrent, renderHistory, finishWorkout, etc.)
+    function toggleVariableMode() {
+      const checked = document.getElementById('variable-weights').checked;
+      document.getElementById('simple-form').classList.toggle('hidden', checked);
+      document.getElementById('advanced-form').classList.toggle('hidden', !checked);
+      if (checked && tempGroups.length === 0) addTempGroup();
+    }
+
+    function addTempGroup() {
+      tempGroups.push({sets: 4, reps: 8, weight: 80});
+      renderTempGroups();
+    }
+
+    function renderTempGroups() {
+      const container = document.getElementById('temp-groups-list');
+      container.innerHTML = '';
+      tempGroups.forEach((g, i) => {
+        const div = document.createElement('div');
+        div.className = 'bg-zinc-800 rounded-2xl p-4 grid grid-cols-3 gap-3 relative';
+        div.innerHTML = `
+          <div><label class="text-xs text-zinc-400">Series</label><input type="number" value="${g.sets}" onchange="updateTempGroup(${i},'sets',this.value)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2"></div>
+          <div><label class="text-xs text-zinc-400">Reps</label><input type="number" value="${g.reps}" onchange="updateTempGroup(${i},'reps',this.value)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2"></div>
+          <div><label class="text-xs text-zinc-400">Peso</label><input type="number" step="0.5" value="${g.weight}" onchange="updateTempGroup(${i},'weight',this.value)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2"></div>
+          <button onclick="removeTempGroup(${i})" class="absolute -top-2 -right-2 bg-red-500 w-6 h-6 rounded-full text-white text-xs">✕</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function updateTempGroup(i, field, val) {
+      tempGroups[i][field] = parseFloat(val) || 0;
+    }
+
+    function removeTempGroup(i) {
+      tempGroups.splice(i, 1);
+      renderTempGroups();
+    }
+
+    function addExercise() {
+      const name = document.getElementById('name').value.trim();
+      if (!name) return alert("Pon nombre al ejercicio");
+      const isVar = document.getElementById('variable-weights').checked;
+      let groups = [];
+      if (!isVar) {
+        groups = [{sets: parseInt(document.getElementById('sets').value), reps: parseInt(document.getElementById('reps').value), weight: parseFloat(document.getElementById('weight').value)}];
+      } else {
+        if (tempGroups.length === 0) return alert("Añade al menos un grupo");
+        groups = [...tempGroups];
+      }
+      currentExercises.push({id: Date.now(), name, groups});
+      saveData();
+      renderCurrent();
+      document.getElementById('name').value = '';
+      tempGroups = [];
+      renderTempGroups();
+    }
+
+    function renderCurrent() {
+      const container = document.getElementById('current-list');
+      container.innerHTML = currentExercises.length === 0 
+        ? `<p class="text-center py-12 text-zinc-500">Aún no hay ejercicios</p>` 
+        : currentExercises.map((ex, i) => `
+          <div class="bg-zinc-900 rounded-3xl p-5">
+            <div class="flex justify-between">
+              <div class="font-semibold">${ex.name}</div>
+              <button onclick="removeExercise(${i})" class="text-red-400">🗑</button>
+            </div>
+            <div class="mt-3 space-y-1 text-sm text-emerald-400">
+              ${ex.groups.map(g => `→ ${g.sets}×${g.reps} @ ${g.weight} kg`).join('')}
+            </div>
+          </div>
+        `).join('');
+
+      document.getElementById('current-count').textContent = `${currentExercises.length} ejercicios`;
+      document.getElementById('current-volume').textContent = `${calculateVolume(currentExercises)} kg`;
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-list');
+      container.innerHTML = historySessions.length === 0 
+        ? `<p class="text-center py-12 text-zinc-500">No hay entrenamientos guardados</p>`
+        : historySessions.map(session => {
+            const vol = calculateVolume(session.exercises);
+            return `<div onclick="showSessionDetail(${session.id})" class="bg-zinc-900 rounded-3xl p-6 cursor-pointer hover:ring-2 hover:ring-emerald-500/30">
+              <div class="flex justify-between">
+                <div><div class="font-medium">${formatDate(session.date)}</div><div class="text-sm text-zinc-400">${session.exercises.length} ejercicios</div></div>
+                <div class="text-right"><div class="font-bold text-emerald-400">${vol} kg</div></div>
+              </div>
+            </div>`;
+          }).join('');
+    }
+
+    function finishWorkout() {
+      if (currentExercises.length === 0) return alert("Agrega ejercicios primero");
+      historySessions.unshift({id: Date.now(), date: new Date().toISOString(), exercises: [...currentExercises]});
+      currentExercises = [];
+      saveData();
+      renderCurrent();
+      renderHistory();
+      switchTab(1);
+      alert("¡Entrenamiento guardado! 💪");
+    }
+
+    function showSessionDetail(id) {
+      currentModalSessionId = id;
+      const session = historySessions.find(s => s.id === id);
+      document.getElementById('modal-date').textContent = formatDate(session.date);
+      document.getElementById('modal-volume-text').textContent = `${calculateVolume(session.exercises)} kg de volumen`;
+
+      const container = document.getElementById('modal-exercises');
+      container.innerHTML = session.exercises.map(ex => `
+        <div class="border-b border-zinc-800 pb-4 last:border-0">
+          <div class="font-semibold">${ex.name}</div>
+          <div class="space-y-1 text-sm text-emerald-400">
+            ${ex.groups.map(g => `→ ${g.sets} series × ${g.reps} reps @ ${g.weight} kg`).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('modal').classList.remove('hidden');
+    }
+
+    function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+    // Funciones de progreso y nutrición (mismas que antes)
+    function calculateBodyFat() { /* mismo código */ 
+      const {gender, height, weight, neck, waist, hip} = userProfile;
+      let bf = gender === "male" 
+        ? 86.010 * Math.log10(waist - neck) - 70.041 * Math.log10(height) + 36.76
+        : 163.205 * Math.log10(waist + hip - neck) - 97.684 * Math.log10(height) - 78.387;
+      return Math.max(5, Math.min(50, Math.round(bf)));
+    }
+
+    function calculateMacros() { /* mismo código */ 
+      const {gender, age, height, weight, activity} = userProfile;
+      const bmr = gender === "male" ? 10*weight + 6.25*height - 5*age + 5 : 10*weight + 6.25*height - 5*age - 161;
+      let tdee = Math.round(bmr * activity);
+      let calories = tdee;
+      if (currentGoal === 0) calories = Math.round(tdee + 350);
+      if (currentGoal === 2) calories = Math.round(tdee - 500);
+      const protein = Math.round(weight * 2.1);
+      const fats = Math.round(weight * 1.0);
+      const carbs = Math.round((calories - (protein*4 + fats*9)) / 4);
+      return {calories, protein, carbs, fats};
+    }
+
+    function getProgressAdvice(bf) { /* mismo */ 
+      let html = `<p class="text-emerald-400">Consejos de sobrecarga progresiva (hipertrofia):</p>
+        <ul class="mt-3 text-sm space-y-2 text-zinc-300">
+          <li>• Cuando completes todas las reps fácilmente en 2 sesiones → sube peso (2-5%)</li>
+          <li>• Doble progresión: primero aumenta reps, luego peso</li>
+          <li>• Rango ideal: 6-20 repeticiones por serie</li>
+          <li>• Deload cada 6-8 semanas (reduce volumen 40-50% una semana)</li>
+        </ul>`;
+      if (bf > 18) html += `<p class="mt-4 text-amber-400">Estás en buen rango para recomposición.</p>`;
+      return html;
+    }
+
+    function getRecentExercisesHTML() { /* mismo */ 
+      if (historySessions.length === 0) return `<p class="text-zinc-500">Entrena para ver progreso</p>`;
+      const last = historySessions[0].exercises;
+      let html = `<p class="font-medium mb-3">Últimos pesos:</p>`;
+      last.forEach(ex => {
+        const maxW = Math.max(...ex.groups.map(g => g.weight));
+        html += `<div class="flex justify-between text-sm"><span>${ex.name}</span><span class="text-emerald-400">${maxW} kg</span></div>`;
+      });
+      return html;
+    }
+
+    function renderFoodRecommendations() { /* mismo */ 
+      let txt = "Prioriza 2.1 g de proteína por kg de peso corporal. ";
+      if (currentGoal === 0) txt += "Come en superávit moderado: pollo, huevos, arroz, avena, papas, aguacate, nueces y carne roja.";
+      else if (currentGoal === 2) txt += "Déficit controlado: muchas verduras, proteínas magras y carbohidratos alrededor del entrenamiento.";
+      else txt += "Mantén equilibrio con fuentes completas en cada comida.";
+      return `<p>${txt} Duerme 7-9 horas y bebe mucha agua.</p>`;
+    }
+
+    function calculateAll() { /* mismo código */ 
+      userProfile.gender = document.getElementById('gender').value;
+      userProfile.age = parseInt(document.getElementById('age').value);
+      userProfile.height = parseInt(document.getElementById('height').value);
+      userProfile.weight = parseFloat(document.getElementById('weight-profile').value);
+      userProfile.neck = parseFloat(document.getElementById('neck').value);
+      userProfile.waist = parseFloat(document.getElementById('waist').value);
+      userProfile.hip = parseFloat(document.getElementById('hip').value) || 100;
+      userProfile.activity = parseFloat(document.getElementById('activity').value);
+      saveData();
+
+      const bf = calculateBodyFat();
+      const lbm = Math.round(userProfile.weight * (1 - bf/100));
+      const heightM = userProfile.height / 100;
+      const ffmi = Math.round((lbm / (heightM * heightM)) * 10) / 10;
+
+      document.getElementById('bf-result').textContent = bf + "%";
+      document.getElementById('lbm-result').textContent = lbm + " kg";
+      document.getElementById('ffmi-result').textContent = ffmi;
+
+      const macros = calculateMacros();
+      document.getElementById('calories').textContent = macros.calories;
+      document.getElementById('protein').textContent = macros.protein + "g";
+      document.getElementById('carbs').textContent = macros.carbs + "g";
+      document.getElementById('fats').textContent = macros.fats + "g";
+
+      document.getElementById('progress-advice').innerHTML = getProgressAdvice(bf);
+      document.getElementById('recent-exercises').innerHTML = getRecentExercisesHTML();
+      document.getElementById('food-recommendations').innerHTML = renderFoodRecommendations();
+
+      document.getElementById('results').classList.remove('hidden');
+    }
+
+    function setGoal(g) {
+      currentGoal = g;
+      document.getElementById('goal-0').classList.toggle('bg-emerald-600', g === 0);
+      document.getElementById('goal-1').classList.toggle('bg-emerald-600', g === 1);
+      document.getElementById('goal-2').classList.toggle('bg-emerald-600', g === 2);
+      calculateAll();
+    }
+
+    function toggleHipField() {
+      document.getElementById('hip-container').style.display = document.getElementById('gender').value === "female" ? "block" : "none";
+    }
+
+    function switchTab(tab) {
+      document.getElementById('current-screen').classList.toggle('hidden', tab !== 0);
+      document.getElementById('history-screen').classList.toggle('hidden', tab !== 1);
+      document.getElementById('progress-screen').classList.toggle('hidden', tab !== 2);
+      for (let i = 0; i < 3; i++) {
+        const nav = document.getElementById(`nav-${i}`);
+        nav.classList.toggle('text-emerald-400', i === tab);
+        nav.classList.toggle('text-zinc-400', i !== tab);
+      }
+      if (tab === 2) calculateAll();
+    }
+
+    window.onload = () => {
+      loadData();
+      document.getElementById('today-date').textContent = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+      renderCurrent();
+      renderHistory();
+      switchTab(0);
+      toggleHipField();
+    };
+  </script>
+</body>
+</html>
